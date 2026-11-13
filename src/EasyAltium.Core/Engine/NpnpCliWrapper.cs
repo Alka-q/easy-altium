@@ -77,7 +77,8 @@ public sealed class NpnpCliWrapper
                 if (!string.IsNullOrWhiteSpace(extractedLibRef))
                     part.LibRef = extractedLibRef;
 
-                PcbLib3DModelPatcher.TryPatchPcbLib3DRotation(cachedPcbLib, part);
+                string resolvedCachedStep = File.Exists(cachedStep) ? cachedStep : string.Empty;
+                PcbLib3DModelPatcher.TryPatchPcbLib3DRotation(cachedPcbLib, part, resolvedCachedStep);
                 string? extractedFootprint = TryExtractFootprintName(cachedSchLib, cachedPcbLib, part.LcscId);
                 if (!string.IsNullOrWhiteSpace(extractedFootprint))
                     part.FootprintRef = extractedFootprint;
@@ -87,7 +88,7 @@ public sealed class NpnpCliWrapper
                     RequiresFallback: false,
                     SchLibPath: cachedSchLib,
                     PcbLibPath: cachedPcbLib,
-                    StepModelPath: File.Exists(cachedStep) ? cachedStep : string.Empty,
+                    StepModelPath: resolvedCachedStep,
                     ExitCode: 0,
                     StandardOutput: "Cached local library files reused.",
                     StandardError: string.Empty);
@@ -270,20 +271,20 @@ public sealed class NpnpCliWrapper
                 part.LibRef = extractedLibRef;
         }
 
-        if (pcbFiles.Length > 0)
-        {
-            File.Copy(pcbFiles[0], targetPcbLib, overwrite: true);
-            PcbLib3DModelPatcher.TryPatchPcbLib3DRotation(targetPcbLib, part);
-            string? extractedFootprint = TryExtractFootprintName(targetSchLib, targetPcbLib, part.LcscId);
-            if (!string.IsNullOrWhiteSpace(extractedFootprint))
-                part.FootprintRef = extractedFootprint;
-        }
-
         string resolvedStepPath = string.Empty;
         if (stepFiles.Length > 0)
         {
             File.Copy(stepFiles[0], targetStep, overwrite: true);
             resolvedStepPath = targetStep;
+        }
+
+        if (pcbFiles.Length > 0)
+        {
+            File.Copy(pcbFiles[0], targetPcbLib, overwrite: true);
+            PcbLib3DModelPatcher.TryPatchPcbLib3DRotation(targetPcbLib, part, resolvedStepPath);
+            string? extractedFootprint = TryExtractFootprintName(targetSchLib, targetPcbLib, part.LcscId);
+            if (!string.IsNullOrWhiteSpace(extractedFootprint))
+                part.FootprintRef = extractedFootprint;
         }
 
         return new NpnpExportResult(

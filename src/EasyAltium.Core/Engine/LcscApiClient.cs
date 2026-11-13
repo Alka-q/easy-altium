@@ -246,11 +246,12 @@ public sealed class LcscApiClient
                 continue;
             }
 
-            if (TryParseOutline3DSvgNode(rawShape, out double rx, out double ry, out double rz, out string? uuid))
+            if (TryParseOutline3DSvgNode(rawShape, out double rx, out double ry, out double rz, out string? uuid, out double attrsZ))
             {
                 metadata.Model3DRotX = rx;
                 metadata.Model3DRotY = ry;
                 metadata.Model3DRotZ = rz;
+                metadata.Model3DAttrsZ = attrsZ;
 
                 if (string.IsNullOrWhiteSpace(metadata.StepModelUuid) && !string.IsNullOrWhiteSpace(uuid))
                 {
@@ -270,12 +271,25 @@ public sealed class LcscApiClient
         out double rotX,
         out double rotY,
         out double rotZ,
-        out string? uuid)
+        out string? uuid) =>
+        TryParseOutline3DSvgNode(svgNodeShape, out rotX, out rotY, out rotZ, out uuid, out _);
+
+    /// <summary>
+    /// Tek bir "SVGNODE~{...}" dizgesinden outline3D dönüş açılarını (rx, ry, rz), UUID ve attrs.z değerini çözümler.
+    /// </summary>
+    public static bool TryParseOutline3DSvgNode(
+        string svgNodeShape,
+        out double rotX,
+        out double rotY,
+        out double rotZ,
+        out string? uuid,
+        out double attrsZ)
     {
         rotX = 0;
         rotY = 0;
         rotZ = 0;
         uuid = null;
+        attrsZ = 0;
 
         if (string.IsNullOrWhiteSpace(svgNodeShape))
             return false;
@@ -309,6 +323,16 @@ public sealed class LcscApiClient
                 uuidEl.ValueKind == JsonValueKind.String)
             {
                 uuid = uuidEl.GetString();
+            }
+
+            if (attrs.TryGetProperty("z", out JsonElement zEl))
+            {
+                string? zRaw = zEl.ValueKind == JsonValueKind.String ? zEl.GetString() : zEl.ToString();
+                if (!string.IsNullOrWhiteSpace(zRaw) &&
+                    double.TryParse(zRaw.Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out double parsedZ))
+                {
+                    attrsZ = parsedZ;
+                }
             }
 
             if (attrs.TryGetProperty("c_rotation", out JsonElement rotEl) &&

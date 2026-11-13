@@ -143,7 +143,7 @@ public sealed class PartImportOrchestrator
         {
             if (!string.IsNullOrWhiteSpace(pcbLibPath) && File.Exists(pcbLibPath))
             {
-                PcbLib3DModelPatcher.TryPatchPcbLib3DRotation(pcbLibPath, part);
+                PcbLib3DModelPatcher.TryPatchPcbLib3DRotation(pcbLibPath, part, stepPath);
             }
 
             progress?.Report($"[{part.LcscId}] Upserting into Mode B (SQLite .DbLib -> {part.Category}) database...");

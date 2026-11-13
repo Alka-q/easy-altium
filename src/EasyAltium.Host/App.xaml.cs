@@ -4,6 +4,7 @@ using System.Windows;
 using System.Windows.Interop;
 using EasyAltium.Core.Bridge;
 using EasyAltium.Core.Configuration;
+using EasyAltium.Core.Library;
 using EasyAltium.Core.Models;
 using EasyAltium.Host.Services;
 using EasyAltium.Host.ViewModels;
@@ -133,6 +134,7 @@ public partial class App : System.Windows.Application
         {
             try
             {
+                PcbLib3DModelPatcher.RepairDirectoryPcbLib3DStandoffs(cfg.PcbLibDirectory);
                 BrandIconProcessor.EnsureToolbarIconAssets(cfg);
                 var toolbarInstaller = new AltiumToolbarInstaller(cfg);
                 toolbarInstaller.EnsureToolbarInstalledIfNeeded();

@@ -93,6 +93,11 @@ public sealed partial class LcscPartMetadata
     public double Model3DRotZ { get; set; }
 
     /// <summary>
+    /// 3D model Z attribute (in EasyEDA canvas units, 1 unit = 10 mil = 0.254 mm) from SVGNODE -> attrs.z
+    /// </summary>
+    public double Model3DAttrsZ { get; set; }
+
+    /// <summary>
     /// Additional technical BOM parameters (Tolerance, Voltage_Rating, Power_Rating, RoHS, etc.)
     /// </summary>
     public Dictionary<string, string> ExtraParameters { get; init; } = new(StringComparer.OrdinalIgnoreCase);

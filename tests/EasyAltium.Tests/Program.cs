@@ -143,6 +143,38 @@ try
         patchedText.Contains("|MODEL.3D.ROTZ=90.00|") &&
         patchedText.Contains("|MODEL.2D.ROTATION=0.000|"),
         "PcbLib3DModelPatcher updated ROTZ and MODEL.3D.ROTZ to 90.00 without changing binary file size");
+
+    string sampleStep = """
+        ISO-10303-21;
+        DATA;
+        #1 = CARTESIAN_POINT ( 'NONE', ( -0.800, -0.400, -0.400 ) ) ;
+        #2 = CARTESIAN_POINT ( 'NONE', (  0.800,  0.400,  0.400 ) ) ;
+        #3 = VERTEX_POINT ( 'NONE', #1 ) ;
+        #4 = VERTEX_POINT ( 'NONE', #2 ) ;
+        ENDSEC;
+        """;
+    bool bboxOk = PcbLib3DModelPatcher.TryComputeStepBoundingBoxZ(sampleStep, 0, 0, out double zMinMm, out double zMaxMm);
+    AssertTrue(
+        bboxOk && Math.Abs(zMinMm - (-0.400)) < 1e-4 && Math.Abs(zMaxMm - 0.400) < 1e-4,
+        "PcbLib3DModelPatcher.TryComputeStepBoundingBoxZ accurately extracts STEP Z=[-0.400, 0.400] mm");
+
+    string mockDzStream = "HEADER|TEXTUREROTATION= 0.00000000000000E+0000|MODEL.3D.ROTX=0.000|MODEL.3D.ROTY=0.000|MODEL.3D.ROTZ=0.000|MODEL.3D.DZ=0mil|MODEL.MODELTYPE=1|END";
+    byte[] origDzBytes = System.Text.Encoding.Latin1.GetBytes(mockDzStream);
+    File.WriteAllBytes(tempPcbLib, origDzBytes);
+
+    bool dzPatched = PcbLib3DModelPatcher.TryPatchPcbLib3DRotation(tempPcbLib, 0, 0, 0, dzOffsetMm: 0.400);
+    byte[] newDzBytes = File.ReadAllBytes(tempPcbLib);
+    string patchedDzText = System.Text.Encoding.Latin1.GetString(newDzBytes);
+
+    AssertTrue(
+        dzPatched &&
+        newDzBytes.Length == origDzBytes.Length &&
+        patchedDzText.Contains("|MODEL.3D.DZ=15.748mil|") &&
+        patchedDzText.Contains("|TEXTUREROTATION= 0.000000000E+0000|"),
+        "PcbLib3DModelPatcher shifts center-origin 0603 model by +15.748mil (+0.400mm) while preserving exact byte length");
+
+    int repairedLibs = PcbLib3DModelPatcher.RepairDirectoryPcbLib3DStandoffs(config.PcbLibDirectory);
+    Console.WriteLine($"  [INFO] Repaired 3D Z-standoff on {repairedLibs} existing .PcbLib file(s) in {config.PcbLibDirectory}");
 }
 finally
 {
